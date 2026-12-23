@@ -1,21 +1,122 @@
 /**
  * OS-2: modul Import Media & Progress. Lihat README.md di folder ini untuk tugas lengkap.
  */
-import { renderHeader, renderEmptyState } from "../../shared/ui.js";
+import { apiGet } from "../../shared/api.js";
+import {
+  renderHeader,
+  renderEmptyState,
+} from "../../shared/ui.js";
 
-export function mount(container) {
-  renderHeader(container, "Import Media", "Drag & drop foto/video ke sebuah Aktivitas, lalu pantau progress import.");
+export async function mount(container) {
+  renderHeader(
+    container,
+    "Import Media",
+    "Pilih aktivitas dan masukkan foto atau video."
+  );
 
-  renderEmptyState(container, {
+  // Activity selection
+  const label = document.createElement("label");
+  label.textContent = "Pilih Aktivitas";
+
+  const activitySelect = document.createElement("select");
+  const placeholder = new Option("Memuat aktivitas...", "");
+
+  activitySelect.add(placeholder);
+  activitySelect.disabled = true;
+
+  container.append(label, document.createElement("br"), activitySelect);
+
+  activitySelect.style.cssText = `
+    width: 100%;
+    padding: 12px;
+    margin: 10px 0 20px;
+  `;
+
+  // File picker
+  const fileInput = document.createElement("input");
+  fileInput.type = "file";
+  fileInput.multiple = true;
+  fileInput.accept = "image/*,video/*";
+  fileInput.hidden = true;
+
+  container.appendChild(fileInput);
+
+  // Drop zone
+  const dropZone = renderEmptyState(container, {
     icon: "📥",
-    title: "Belum ada import berjalan",
-    message: "Pilih Aktivitas tujuan, lalu drag & drop file ke sini (TODO: drop zone belum dibuat).",
-    actionLabel: "Pilih File (TODO)",
-    onAction: () => {
-      // TODO (OS-2): buka file picker / drop zone, kumpulkan file, panggil
-      // apiPost("/media/import", { activity_id, files }), lalu polling job_id yang balik
-      // lewat apiGet(`/media/jobs/${jobId}`) tiap 500ms-1s untuk update progress bar.
-      alert("TODO (OS-2): implementasikan drag-drop import + progress bar.");
-    },
+    title: "Drag & Drop Media",
+    message: "Masukkan beberapa foto atau video sekaligus.",
+    actionLabel: "Pilih File",
+    onAction: () => fileInput.click(),
   });
+
+  // File list
+  const fileList = document.createElement("ul");
+  const counter = document.createElement("p");
+  let selectedFiles = [];
+
+  container.append(counter, fileList);
+
+  function handleFiles(files) {
+    selectedFiles = files;
+
+    fileList.replaceChildren();
+
+    counter.textContent =
+      `${selectedFiles.length} file dipilih`;
+
+    selectedFiles.forEach((file) => {
+      const item = document.createElement("li");
+      item.textContent = file.name;
+      fileList.appendChild(item);
+    });
+  }
+
+  // Handle file picker
+  fileInput.addEventListener("change", () => {
+    handleFiles([...fileInput.files]);
+  });
+
+  // Handle drag and drop
+  dropZone.addEventListener("dragover", (event) => {
+    event.preventDefault();
+  });
+
+  dropZone.addEventListener("drop", (event) => {
+    event.preventDefault();
+    handleFiles([...event.dataTransfer.files]);
+  });
+
+  // Fetch activities from BFF
+  try {
+    const result = await apiGet("/activities");
+
+    const activities = Array.isArray(result)
+      ? result
+      : result.items || [];
+
+    activitySelect.replaceChildren(
+      new Option(
+        result.notImplemented
+          ? "Endpoint aktivitas belum tersedia"
+          : activities.length
+            ? "-- Pilih Aktivitas --"
+            : "Belum ada aktivitas",
+        ""
+      )
+    );
+
+    activities.forEach((activity) => {
+      activitySelect.add(
+        new Option(activity.title, activity.id)
+      );
+    });
+
+    activitySelect.disabled = activities.length === 0;
+  } catch (error) {
+    activitySelect.replaceChildren(
+      new Option("Gagal memuat aktivitas", "")
+    );
+    console.error(error);
+  }
 }
