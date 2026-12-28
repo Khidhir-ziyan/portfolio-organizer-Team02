@@ -14,3 +14,6 @@ UTS Spec*.pdf
 # hasil generate automation test, bukan file sumber
 apps/backend/tests/timing_report.md
 apps/backend/.pytest_cache/
+
+# draft jawaban issue, bukan bagian app
+answer/
