@@ -61,8 +61,17 @@ class RoundRobinScheduler {
   }
 }
 
+async function dispatchChunks(scheduler, sendChunk) {
+  while (scheduler.hasJobs()) {
+    const chunk = scheduler.nextChunk();
+
+    await sendChunk(chunk);
+  }
+}
+
 module.exports = {
   CHUNK_SIZE,
   chunkFiles,
   RoundRobinScheduler,
+  dispatchChunks,
 };
