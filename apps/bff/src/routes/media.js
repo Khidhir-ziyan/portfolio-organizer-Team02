@@ -9,9 +9,41 @@ const { callBackend } = require("../backendClient");
 const router = express.Router();
 
 router.post("/import", async (req, res) => {
-  // TODO (OS-2): terima daftar file dari frontend, kelompokkan jadi chunk (Round Robin),
-  // teruskan ke POST /media/import di backend (PDC-2), balas 202 {job_id} ke frontend segera.
-  res.status(501).json({ code: "NOT_IMPLEMENTED", message: "TODO OS-2" });
+  const { activity_id, files } = req.body || {};
+
+  if (
+    typeof activity_id !== "string" ||
+    !activity_id.trim() ||
+    !Array.isArray(files) ||
+    files.length === 0 ||
+    files.some(file => typeof file?.path !== "string" || !file.path.trim())
+  ) {
+    return res.status(400).json({
+      code: "INVALID_REQUEST",
+      message: "Activity dan daftar file wajib diisi",
+    });
+  }
+
+  try {
+    const result = await callBackend("POST", "/media/import", {
+      activity_id,
+      files,
+    });
+
+    if (!result?.job_id) {
+      throw new Error("Backend did not return a job ID");
+    }
+
+    return res.status(202).json({
+      job_id: result.job_id,
+    });
+
+  } catch (error) {
+    return res.status(502).json({
+      code: "BACKEND_ERROR",
+      message: error.message,
+    });
+  }
 });
 
 router.get("/jobs/:id", async (req, res) => {
