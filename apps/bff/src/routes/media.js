@@ -47,8 +47,12 @@ router.post("/import", async (req, res) => {
 });
 
 router.get("/jobs/:id", async (req, res) => {
-  // TODO (OS-2): proxy ke GET /jobs/{id} di backend untuk polling progress.
-  res.status(501).json({ code: "NOT_IMPLEMENTED", message: "TODO OS-2" });
+  try {
+    const job = await callBackend("GET", `/jobs/${encodeURIComponent(req.params.id)}`);
+    return res.json(job);
+  } catch (error) {
+    return res.status(502).json({ code: "BACKEND_ERROR", message: error.message });
+  }
 });
 
 // TODO (OS-2): implementasikan antrean SJF di sisi BFF untuk request thumbnail vs file besar
