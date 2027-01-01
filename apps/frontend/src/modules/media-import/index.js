@@ -6,6 +6,7 @@ import {
   renderHeader,
   renderEmptyState,
 } from "../../shared/ui.js";
+import { mountProgress, startImport, isBusy } from "./progress.js";
 
 export async function mount(container) {
   renderHeader(
@@ -55,7 +56,20 @@ export async function mount(container) {
   const counter = document.createElement("p");
   let selectedFiles = [];
 
-  container.append(counter, fileList);
+  const importButton = document.createElement("button");
+  importButton.className = "btn-primary";
+  importButton.textContent = "Mulai Import";
+
+  container.append(counter, importButton);
+  const updateButton = () => {
+    importButton.disabled = isBusy() || !activitySelect.value || selectedFiles.length === 0;
+  };
+  mountProgress(container, updateButton);
+  container.append(fileList);
+  updateButton();
+
+  activitySelect.addEventListener("change", updateButton);
+  importButton.addEventListener("click", () => startImport(activitySelect.value, selectedFiles));
 
   function handleFiles(files) {
     selectedFiles = files;
@@ -70,6 +84,8 @@ export async function mount(container) {
       item.textContent = file.name;
       fileList.appendChild(item);
     });
+
+    updateButton();
   }
 
   // Handle file picker
