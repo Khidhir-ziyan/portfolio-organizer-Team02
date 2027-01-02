@@ -5,7 +5,7 @@
  */
 const express = require("express");
 const { callBackend } = require("../backendClient");
-
+const { scheduler } = require("../scheduler/sjfAging");
 const router = express.Router();
 
 router.post("/import", async (req, res) => {
@@ -25,10 +25,14 @@ router.post("/import", async (req, res) => {
   }
 
   try {
-    const result = await callBackend("POST", "/media/import", {
+    const result = await scheduler.addJob(
+  () =>
+    callBackend("POST", "/media/import", {
       activity_id,
       files,
-    });
+    }),
+  files
+);
 
     if (!result?.job_id) {
       throw new Error("Backend did not return a job ID");
